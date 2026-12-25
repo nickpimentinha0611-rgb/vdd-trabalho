@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VitrineScout — Prospecção Real de Lojas sem Site</title>
+  <meta name="description" content="Busque comércios reais por cidade, bairro, CEP ou GPS via OpenStreetMap, identifique lojas sem site próprio cadastrado, consulte CNPJ e analise se vale fazer um site simples de divulgação." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#explorar" data-nav="explorar">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+            <path d="M8.5 11.2 10.3 13l3.6-3.8"></path>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>VitrineScout</strong>
+          <small>Somente dados reais · OSM + Receita</small>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Navegação principal">
+        <button class="nav-btn active" data-tab="explorar" type="button">
+          Explorar lojas
+        </button>
+        <button class="nav-btn" data-tab="analisar" type="button">
+          Analisar loja / CNPJ
+        </button>
+        <button class="nav-btn" data-tab="funil" type="button">
+          Meu funil <span class="nav-count" id="funnel-badge">0</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="btn btn-primary btn-sm" id="btn-add-manual" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          Adicionar loja
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- TAB 1: EXPLORAR LOJAS -->
+    <section class="tab-panel active" id="tab-explorar" aria-label="Explorar lojas reais">
+      <div class="hero-card">
+        <div class="hero-head">
+          <div>
+            <h1>Busque lojas reais sem site para oferecer divulgação</h1>
+            <p class="hero-sub">100% dados reais do <strong>OpenStreetMap</strong> (sem dados fictícios). Pesquise por cidade, bairro, CEP ou sua localização atual — cada loja exibe o link da fonte original e atalho para confirmar no Google.</p>
+          </div>
+          <div class="hero-tip">
+            <button class="btn btn-outline btn-sm" id="btn-use-gps" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>
+              Usar minha localização
+            </button>
+          </div>
+        </div>
+
+        <form class="search-bar" id="search-form">
+          <div class="field field-grow">
+            <label for="search-query">Cidade, bairro ou CEP</label>
+            <div class="input-with-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              <input id="search-query" type="text" placeholder="Ex.: Centro, Campinas, SP · 01310-100 · Savassi, BH" required />
+            </div>
+          </div>
+
+          <div class="field field-cat">
+            <label for="search-category">Tipo de loja</label>
+            <select id="search-category"></select>
+          </div>
+
+          <div class="field field-radius">
+            <label for="search-radius">Raio</label>
+            <select id="search-radius">
+              <option value="1">1 km</option>
+              <option value="2" selected>2 km</option>
+              <option value="4">4 km</option>
+              <option value="7">7 km</option>
+              <option value="10">10 km</option>
+            </select>
+          </div>
+
+          <div class="field field-submit">
+            <button class="btn btn-primary btn-search" id="btn-search" type="submit">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <span>Buscar reais</span>
+            </button>
+          </div>
+        </form>
+
+        <div class="quick-cities">
+          <span>Buscar região real:</span>
+          <button type="button" class="chip-link" data-city="Pinheiros, São Paulo, SP">Pinheiros, SP</button>
+          <button type="button" class="chip-link" data-city="Centro, Curitiba, PR">Centro, Curitiba</button>
+          <button type="button" class="chip-link" data-city="Savassi, Belo Horizonte, MG">Savassi, BH</button>
+          <button type="button" class="chip-link" data-city="Copacabana, Rio de Janeiro, RJ">Copacabana, RJ</button>
+          <button type="button" class="chip-link" data-city="Centro, Campinas, SP">Centro, Campinas</button>
+          <button type="button" class="chip-link" data-city="Aldeota, Fortaleza, CE">Aldeota, CE</button>
+        </div>
+      </div>
+
+      <!-- DATA SOURCE NOTICE -->
+      <div class="notice-banner" id="source-banner" hidden></div>
+
+      <!-- KPI ROW -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Lojas reais encontradas</span>
+          <strong class="kpi-value" id="kpi-total">0</strong>
+        </div>
+        <div class="kpi-card kpi-rose">
+          <span class="kpi-label">Sem site no OSM</span>
+          <strong class="kpi-value" id="kpi-none">0</strong>
+        </div>
+        <div class="kpi-card kpi-amber">
+          <span class="kpi-label">Só rede social / app</span>
+          <strong class="kpi-value" id="kpi-social">0</strong>
+        </div>
+        <div class="kpi-card kpi-emerald">
+          <span class="kpi-label">Site simples ideal</span>
+          <strong class="kpi-value" id="kpi-simple">0</strong>
+        </div>
+      </div>
+
+      <!-- FILTER BAR -->
+      <div class="toolbar">
+        <div class="filter-pills" role="group" aria-label="Filtrar por status do site">
+          <button type="button" class="pill active" data-filter="all">Todas</button>
+          <button type="button" class="pill pill-rose" data-filter="none">Sem site no OSM</button>
+          <button type="button" class="pill pill-amber" data-filter="social">Só rede social</button>
+          <button type="button" class="pill pill-sky" data-filter="own">Com site</button>
+        </div>
+
+        <div class="toolbar-right">
+          <label class="toggle-chip" for="filter-only-simple">
+            <input type="checkbox" id="filter-only-simple" />
+            <span>Só site simples</span>
+          </label>
+
+          <label class="toggle-chip" for="filter-only-phone">
+            <input type="checkbox" id="filter-only-phone" />
+            <span>Só com telefone</span>
+          </label>
+
+          <label class="toggle-chip" for="filter-hide-chains">
+            <input type="checkbox" id="filter-hide-chains" />
+            <span>Sem grandes redes</span>
+          </label>
+
+          <input class="input-compact" id="filter-text" type="search" placeholder="Filtrar nome ou ramo..." />
+
+          <select class="select-compact" id="sort-by" aria-label="Ordenar resultados">
+            <option value="opportunity">Melhor oportunidade</option>
+            <option value="simplicity">Mais simples de fazer</option>
+            <option value="distance">Mais perto</option>
+            <option value="name">Nome (A–Z)</option>
+          </select>
+
+          <button class="btn btn-outline btn-sm" id="btn-export-results" type="button" title="Exportar resultados filtrados em CSV">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- WORKSPACE: LIST + MAP -->
+      <div class="workspace-grid">
+        <div class="results-col">
+          <div class="results-meta" id="results-meta"></div>
+          <div class="store-list" id="store-list"></div>
+        </div>
+
+        <aside class="map-col" aria-label="Mapa das lojas">
+          <div class="map-card">
+            <div class="map-head">
+              <strong>Mapa real (OpenStreetMap)</strong>
+              <div class="map-legend">
+                <span><i class="dot dot-rose"></i>Sem site</span>
+                <span><i class="dot dot-amber"></i>Só social</span>
+                <span><i class="dot dot-sky"></i>Com site</span>
+              </div>
+            </div>
+            <div id="map-container" class="map-container">
+              <div class="map-fallback" id="map-fallback" hidden>
+                Mapa interativo indisponível no momento. Use o botão "Maps" nos cards para abrir a localização real.
+              </div>
+            </div>
+            <div class="map-foot">
+              <small><strong>Transparência:</strong> o OpenStreetMap é colaborativo e pode não ter o site de uma loja cadastrado. Sempre clique em <strong>Confirmar no Google</strong> antes de abordar.</small>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 2: ANALISAR LOJA / CNPJ -->
+    <section class="tab-panel" id="tab-analisar" aria-label="Analisar loja manualmente ou por CNPJ">
+      <div class="analyzer-layout">
+        <div class="card analyzer-form-card">
+          <h2>Analisar loja real ou consultar CNPJ</h2>
+          <p class="muted">Achou uma loja no Google Maps, Instagram ou na rua? Preencha abaixo (ou puxe os dados oficiais pelo CNPJ na Receita Federal) para avaliar se vale fazer um site simples de divulgação.</p>
+
+          <div class="cnpj-box">
+            <label for="m-cnpj">Preencher automaticamente por CNPJ (Receita Federal · BrasilAPI)</label>
+            <div class="cnpj-row">
+              <input id="m-cnpj" type="text" placeholder="00.000.000/0001-00" inputmode="numeric" />
+              <button class="btn btn-dark btn-sm" id="btn-lookup-cnpj" type="button">Consultar CNPJ</button>
+            </div>
+            <small class="field-hint" id="m-cnpj-status">Opcional — traz nome fantasia/razão social, telefone, endereço, cidade, situação e atividade (CNAE).</small>
+          </div>
+
+          <form id="manual-form" class="manual-form">
+            <div class="form-row">
+              <div class="field">
+                <label for="m-name">Nome da loja *</label>
+                <input id="m-name" type="text" placeholder="Ex.: Barbearia do João" required />
+              </div>
+              <div class="field">
+                <label for="m-city">Cidade / Bairro</label>
+                <input id="m-city" type="text" placeholder="Ex.: Moema, São Paulo" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="m-profile">Ramo de atuação</label>
+                <select id="m-profile"></select>
+              </div>
+              <div class="field">
+                <label for="m-phone">Telefone / WhatsApp</label>
+                <input id="m-phone" type="text" placeholder="Ex.: (11) 99999-9999" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="m-url">Site ou link encontrado (deixe vazio se não tiver)</label>
+              <input id="m-url" type="text" placeholder="Ex.: https://instagram.com/loja · https://linktr.ee/loja · https://loja.com.br" />
+              <small class="field-hint" id="m-url-hint">Identificamos automaticamente se é domínio próprio, rede social, Linktree ou página gratuita.</small>
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="m-address">Endereço</label>
+                <input id="m-address" type="text" placeholder="Ex.: Rua das Flores, 120" />
+              </div>
+              <div class="field">
+                <label for="m-hours">Horário de funcionamento</label>
+                <input id="m-hours" type="text" placeholder="Ex.: Seg–Sáb 09:00–19:00" />
+              </div>
+            </div>
+
+            <div class="checklist-box">
+              <h3>Perguntas rápidas para validar simplicidade</h3>
+              <div class="check-grid">
+                <label class="check-item">
+                  <input type="checkbox" id="mc-whatsapp" checked />
+                  <span>Atende / fecha pedidos pelo WhatsApp</span>
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="mc-local" checked />
+                  <span>Depende de clientes da região / bairro</span>
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="mc-photos" />
+                  <span>Já tem fotos prontas ou Instagram ativo</span>
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="mc-ecommerce" />
+                  <span>Precisa vender online com carrinho/pagamento</span>
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="mc-inventory" />
+                  <span>Precisa de estoque em tempo real (ERP/PDV)</span>
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="mc-login" />
+                  <span>Precisa de área de login do cliente</span>
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="mc-chain" />
+                  <span>É rede grande ou franquia nacional</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit">Salvar no Meu Funil</button>
+              <button class="btn btn-ghost" type="button" id="btn-reset-manual">Limpar campos</button>
+            </div>
+          </form>
+        </div>
+
+        <aside class="card analyzer-preview-card" id="manual-preview" aria-live="polite"></aside>
+      </div>
+    </section>
+
+    <!-- TAB 3: MEU FUNIL -->
+    <section class="tab-panel" id="tab-funil" aria-label="Meu funil de prospecção">
+      <div class="funnel-head">
+        <div>
+          <h2>Meu funil de prospecção</h2>
+          <p class="muted">Acompanhe as lojas reais que você salvou, confirmou sem site e abordou. Tudo fica salvo no seu navegador.</p>
+        </div>
+        <div class="funnel-actions">
+          <button class="btn btn-outline btn-sm" id="btn-export-funnel" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Exportar CSV
+          </button>
+          <button class="btn btn-ghost btn-sm" id="btn-clear-funnel" type="button">Limpar funil</button>
+        </div>
+      </div>
+
+      <div class="pipeline-strip" id="pipeline-strip"></div>
+      <div class="funnel-list" id="funnel-list"></div>
+    </section>
+  </main>
+
+  <!-- DETAIL SLIDE-OVER DRAWER -->
+  <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+  <aside class="drawer" id="detail-drawer" aria-label="Detalhes da loja" aria-hidden="true">
+    <div class="drawer-header">
+      <div class="drawer-title-wrap">
+        <div id="drawer-badges" class="badge-row"></div>
+        <h2 id="drawer-name">Loja</h2>
+        <p id="drawer-subtitle" class="muted"></p>
+      </div>
+      <button class="icon-btn" id="drawer-close" type="button" aria-label="Fechar painel">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+
+  <!-- PREVIEW SITE MODAL -->
+  <div class="preview-modal" id="preview-modal" hidden aria-hidden="true" role="dialog" aria-label="Prévia do site da loja">
+    <div class="preview-topbar">
+      <div class="preview-title">
+        <strong id="pv-modal-title">Prévia do site</strong>
+        <small class="muted">Edite os textos à esquerda e baixe o arquivo .html pronto para mostrar ao cliente</small>
+      </div>
+
+      <div class="preview-viewport-toggle" role="group" aria-label="Tamanho da prévia">
+        <button type="button" class="pv-vp-btn active" data-viewport="desktop">Computador</button>
+        <button type="button" class="pv-vp-btn" data-viewport="mobile">Celular</button>
+      </div>
+
+      <div class="preview-actions">
+        <button type="button" class="btn btn-outline btn-sm" id="btn-pv-open-tab">Abrir em nova aba</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-pv-copy">Copiar HTML</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-pv-download">Baixar site (.html)</button>
+        <button type="button" class="icon-btn" id="btn-pv-close" type="button" aria-label="Fechar prévia">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="preview-workspace">
+      <aside class="preview-sidebar" id="preview-sidebar">
+        <div class="pv-group">
+          <label>Paleta de cores</label>
+          <div class="pv-swatches" id="pv-swatches"></div>
+        </div>
+
+        <div class="pv-group">
+          <label for="pv-name">Nome da loja</label>
+          <input id="pv-name" type="text" />
+        </div>
+
+        <div class="pv-group">
+          <label for="pv-tagline">Frase de destaque (hero)</label>
+          <textarea id="pv-tagline" rows="2"></textarea>
+        </div>
+
+        <div class="pv-group">
+          <label for="pv-cta">Texto do botão principal</label>
+          <input id="pv-cta" type="text" />
+        </div>
+
+        <div class="pv-group">
+          <label for="pv-services-title">Título da seção de serviços</label>
+          <input id="pv-services-title" type="text" />
+        </div>
+
+        <div class="pv-group">
+          <label for="pv-services">Serviços (use: <code>Nome | Descrição | Preço</code>)</label>
+          <textarea id="pv-services" rows="5"></textarea>
+        </div>
+
+        <div class="pv-group">
+          <label for="pv-about">Texto "Sobre nós"</label>
+          <textarea id="pv-about" rows="3"></textarea>
+        </div>
+
+        <div class="pv-group">
+          <label for="pv-phone">Telefone / WhatsApp</label>
+          <input id="pv-phone" type="text" placeholder="Ex.: (11) 99999-9999" />
+        </div>
+
+        <div class="pv-group">
+          <label for="pv-email">E-mail (opcional)</label>
+          <input id="pv-email" type="email" placeholder="Ex.: contato@loja.com.br" />
+        </div>
+
+        <div class="pv-group">
+          <label for="pv-address">Endereço</label>
+          <input id="pv-address" type="text" />
+        </div>
+
+        <div class="pv-group">
+          <label for="pv-hours">Horário de funcionamento</label>
+          <input id="pv-hours" type="text" />
+        </div>
+
+        <label class="pv-toggle">
+          <input type="checkbox" id="pv-show-banner" checked />
+          <span>Mostrar faixa "Prévia de site" no topo</span>
+        </label>
+
+        <details class="pv-details">
+          <summary>Editar seções extras (Diferenciais, Passos e FAQ)</summary>
+          <div class="pv-details-body">
+            <div class="pv-group">
+              <label for="pv-features">Diferenciais (<code>Título | Descrição</code>)</label>
+              <textarea id="pv-features" rows="4"></textarea>
+            </div>
+            <div class="pv-group">
+              <label for="pv-steps">Como funciona (<code>Título | Descrição</code>)</label>
+              <textarea id="pv-steps" rows="3"></textarea>
+            </div>
+            <div class="pv-group">
+              <label for="pv-faq">Perguntas frequentes (<code>Pergunta | Resposta</code>)</label>
+              <textarea id="pv-faq" rows="4"></textarea>
+            </div>
+          </div>
+        </details>
+      </aside>
+
+      <div class="preview-stage">
+        <div class="preview-frame-shell desktop" id="preview-frame-shell">
+          <iframe id="preview-iframe" title="Prévia ao vivo do site gerado" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="./analyzer.js"></script>
+  <script src="./data.js"></script>
+  <script src="./preview.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
