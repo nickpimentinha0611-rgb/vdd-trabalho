@@ -1168,6 +1168,7 @@
     document.getElementById('pv-email').value = cfg.email || '';
     document.getElementById('pv-address').value = cfg.address;
     document.getElementById('pv-hours').value = cfg.openingHours;
+    document.getElementById('pv-images').value = cfg.imagesText || '';
     document.getElementById('pv-show-banner').checked = cfg.showPreviewBanner !== false;
     document.getElementById('pv-features').value = cfg.featuresText || '';
     document.getElementById('pv-steps').value = cfg.stepsText || '';
@@ -1187,6 +1188,7 @@
     state.previewConfig.email = document.getElementById('pv-email').value.trim();
     state.previewConfig.address = document.getElementById('pv-address').value.trim();
     state.previewConfig.openingHours = document.getElementById('pv-hours').value.trim();
+    state.previewConfig.imagesText = document.getElementById('pv-images').value;
     state.previewConfig.showPreviewBanner = document.getElementById('pv-show-banner').checked;
     state.previewConfig.featuresText = document.getElementById('pv-features').value;
     state.previewConfig.stepsText = document.getElementById('pv-steps').value;

@@ -536,6 +536,76 @@
     }
   };
 
+  var NICHE_IMAGES = {
+    barbearia: [
+      'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1599351431202-1e0f0137899a?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1512864294460-7c2547b74681?auto=format&fit=crop&w=1200&q=80'
+    ],
+    salao: [
+      'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1200&q=80'
+    ],
+    padaria: [
+      'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1549931319-a545dcf3bc73?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=1200&q=80'
+    ],
+    restaurante: [
+      'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1577219491135-ce391730fb2c?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=1200&q=80'
+    ],
+    oficina: [
+      'https://images.unsplash.com/photo-1613214149922-f1809c99b414?auto=format&fit=crop&w=1400&q=80'
+    ],
+    pet: [
+      'https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=1400&q=80',
+      'https://images.pexels.com/photos/19145877/pexels-photo-19145877/free-photo-of-a-dog-at-a-groomer.jpeg?auto=compress&cs=tinysrgb&w=1200'
+    ],
+    clinica: [
+      'https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1588776814546-1ffcf47267a5?auto=format&fit=crop&w=1200&q=80'
+    ],
+    academia: [
+      'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1400&q=80'
+    ],
+    moda: [
+      'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1400&q=80'
+    ],
+    floricultura: [
+      'https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=1400&q=80'
+    ],
+    moveis: [
+      'https://images.unsplash.com/photo-1634712282287-14ed57b9cc89?auto=format&fit=crop&w=1400&q=80'
+    ],
+    mercado: [
+      'https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=1200&q=80'
+    ],
+    servicos: [
+      'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1200&q=80'
+    ],
+    geral: [
+      'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1200&q=80'
+    ]
+  };
+
+  function getSafeImageUrls(text) {
+    return String(text || '')
+      .split(/\r?\n/)
+      .map(function (u) { return u.trim(); })
+      .filter(function (u) { return /^(https?:\/\/|data:image\/)/i.test(u); });
+  }
+
   function escapeHtml(value) {
     return String(value === null || value === undefined ? '' : value)
       .replace(/&/g, '&amp;')
@@ -606,6 +676,7 @@
       socialUrl: store.socialUrl || '',
       whatsappMessage: defaultMsg,
       themeId: niche.theme || 'emerald',
+      imagesText: (NICHE_IMAGES[profileKey] || NICHE_IMAGES.geral).join('\n'),
       showPreviewBanner: true,
       lat: store.lat || null,
       lon: store.lon || null,
@@ -646,6 +717,31 @@
       .filter(Boolean)
       .slice(0, 4);
 
+    var images = getSafeImageUrls(config.imagesText);
+    var heroImageUrl = images[0] || '';
+    var aboutImageUrl = images[1] || images[0] || '';
+    var galleryImages = images.length > 1 ? images : [];
+
+    var heroBgMedia = heroImageUrl
+      ? '<div class="hero-media" aria-hidden="true"><img src="' + escapeHtml(heroImageUrl) + '" alt="" /></div>'
+      : '';
+
+    var galleryCardsHtml = galleryImages.map(function (imgUrl, idx) {
+      return (
+        '<figure class="gal-item">' +
+          '<img src="' + escapeHtml(imgUrl) + '" alt="' + escapeHtml(config.name) + ' — foto ilustrativa ' + (idx + 1) + '" loading="lazy" />' +
+        '</figure>'
+      );
+    }).join('');
+
+    var gallerySectionHtml = galleryImages.length
+      ? '<section class="sec sec-alt" id="galeria"><div class="wrap"><div class="sec-head center"><div class="sec-eyebrow">Galeria</div><h2>Conheça o estilo e ambiente</h2><p class="sec-lead">Imagens ilustrativas do segmento — substitua pelas fotos reais de ' + escapeHtml(config.name) + ' quando fechar o projeto.</p></div><div class="gal-grid gal-count-' + Math.min(4, galleryImages.length) + '">' + galleryCardsHtml + '</div></div></section>'
+      : '';
+
+    var aboutPhotoHtml = aboutImageUrl
+      ? '<div class="about-photo"><img src="' + escapeHtml(aboutImageUrl) + '" alt="' + escapeHtml(config.name) + ' — destaque" loading="lazy" /></div>'
+      : '';
+
     var waUrl = config.phone ? Analyzer.buildWhatsAppUrl(config.phone, config.whatsappMessage) : '';
     var primaryHref = waUrl || '#contato';
     var primaryTarget = waUrl ? ' target="_blank" rel="noopener"' : '';
@@ -657,7 +753,7 @@
     var googleUrl = config.googleSearchUrl || ('https://www.google.com/search?q=' + encodeURIComponent([config.name, config.city].filter(Boolean).join(' ')));
 
     var previewRibbon = config.showPreviewBanner
-      ? '<div class="pv-ribbon"><strong>Prévia de site</strong> — modelo demonstrativo criado com os dados públicos da loja. Textos de serviços e FAQ podem ser ajustados.</div>'
+      ? '<div class="pv-ribbon"><strong>Prévia de site</strong> — modelo com dados reais da loja e <strong>fotos ilustrativas</strong> do ramo (troque pelas fotos reais antes de entregar).</div>'
       : '';
 
     var topBarParts = [];
@@ -827,8 +923,19 @@
 '    .btn-glass:hover { background: rgba(255,255,255,.2); }\n' +
 '    .btn-outline { background: #fff; color: var(--ink); border: 1px solid #cbd5e1; }\n' +
 '    .btn-outline:hover { border-color: var(--primary); color: var(--primary); }\n' +
-'    .hero { background: ' + theme.heroBg + '; color: ' + theme.heroText + '; padding: 66px 0 72px; }\n' +
-'    .hero-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(290px, 0.85fr); gap: 36px; align-items: center; }\n' +
+'    .hero { position: relative; overflow: hidden; background: ' + theme.heroBg + '; color: ' + theme.heroText + '; padding: 66px 0 72px; }\n' +
+'    .hero-media { position: absolute; inset: 0; z-index: 0; }\n' +
+'    .hero-media img { width: 100%; height: 100%; object-fit: cover; opacity: .28; display: block; }\n' +
+'    .hero-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(120deg, rgba(11,17,32,.78) 0%, rgba(11,17,32,.48) 55%, rgba(11,17,32,.64) 100%); }\n' +
+'    .hero-grid { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(290px, 0.85fr); gap: 36px; align-items: center; }\n' +
+'    .gal-grid { display: grid; gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); }\n' +
+'    .gal-grid.gal-count-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n' +
+'    .gal-grid.gal-count-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }\n' +
+'    .gal-item { margin: 0; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: var(--soft); aspect-ratio: 4 / 3; box-shadow: var(--shadow-sm); }\n' +
+'    .gal-item img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s ease; }\n' +
+'    .gal-item:hover img { transform: scale(1.04); }\n' +
+'    .about-photo { border-radius: 18px; overflow: hidden; border: 1px solid var(--line); background: var(--soft); aspect-ratio: 16 / 10; box-shadow: var(--shadow-md); margin-bottom: 16px; }\n' +
+'    .about-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }\n' +
 '    .eyebrow-pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.24); margin-bottom: 18px; }\n' +
 '    .hero h1 { font-size: clamp(32px, 4.8vw, 50px); line-height: 1.09; letter-spacing: -.035em; font-weight: 800; }\n' +
 '    .hero-lead { margin: 16px 0 26px; font-size: 16.5px; line-height: 1.6; color: ' + theme.heroMuted + '; max-width: 580px; }\n' +
@@ -916,8 +1023,8 @@
 '    .ftr-bottom { padding-top: 18px; font-size: 12px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: rgba(148,163,184,.9); }\n' +
 '    .wa-float { position: fixed; right: 18px; bottom: 18px; z-index: 40; display: inline-flex; align-items: center; gap: 8px; background: #16a34a; color: #fff; font-weight: 700; font-size: 13.5px; padding: 12px 18px; border-radius: 999px; box-shadow: 0 12px 28px rgba(22,163,74,.4); transition: transform .15s ease; }\n' +
 '    .wa-float:hover { background: #15803d; transform: translateY(-2px); }\n' +
-'    @media (max-width: 960px) { .hero-grid, .about-grid, .ct-grid { grid-template-columns: 1fr; } .sv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ft-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ftr-grid { grid-template-columns: 1fr 1fr; } }\n' +
-'    @media (max-width: 680px) { .nav a.hide-sm, .topbar { display: none; } .sv-grid, .ft-grid, .steps-grid, .ftr-grid, .hc-grid { grid-template-columns: 1fr; } .hero { padding: 44px 0 50px; } .sec { padding: 44px 0; } .cta-band { padding: 28px 22px; } .wa-float span { display: none; } .wa-float { padding: 14px; } }\n' +
+'    @media (max-width: 960px) { .hero-grid, .about-grid, .ct-grid { grid-template-columns: 1fr; } .sv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ft-grid, .gal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ftr-grid { grid-template-columns: 1fr 1fr; } }\n' +
+'    @media (max-width: 680px) { .nav a.hide-sm, .topbar { display: none; } .sv-grid, .ft-grid, .steps-grid, .ftr-grid, .hc-grid, .gal-grid, .gal-grid.gal-count-2, .gal-grid.gal-count-3 { grid-template-columns: 1fr; } .hero { padding: 44px 0 50px; } .sec { padding: 44px 0; } .cta-band { padding: 28px 22px; } .wa-float span { display: none; } .wa-float { padding: 14px; } }\n' +
 '  </style>\n' +
 '</head>\n' +
 '<body>\n' +
@@ -935,6 +1042,7 @@
 '      </a>\n' +
 '      <nav class="nav">\n' +
 '        <a href="#servicos" class="hide-sm">Serviços</a>\n' +
+        (galleryImages.length ? '        <a href="#galeria" class="hide-sm">Galeria</a>\n' : '') +
 '        <a href="#diferenciais" class="hide-sm">Diferenciais</a>\n' +
 '        <a href="#sobre" class="hide-sm">Sobre</a>\n' +
 '        <a href="#duvidas" class="hide-sm">Dúvidas</a>\n' +
@@ -946,6 +1054,7 @@
 '\n' +
 '  <main>\n' +
 '    <section class="hero" id="inicio">\n' +
+'      ' + heroBgMedia + '\n' +
 '      <div class="wrap hero-grid">\n' +
 '        <div>\n' +
 '          <span class="eyebrow-pill">' + escapeHtml(config.category) + (config.city ? ' · ' + escapeHtml(config.city) : '') + '</span>\n' +
@@ -986,6 +1095,8 @@
 '      </div>\n' +
 '    </section>\n' +
 '\n' +
+'    ' + gallerySectionHtml + '\n' +
+'\n' +
 '    ' + (featuresHtml
       ? '<section class="sec sec-alt" id="diferenciais"><div class="wrap"><div class="sec-head center"><div class="sec-eyebrow">Por que escolher</div><h2>Atendimento pensado para facilitar sua vida</h2><p class="sec-lead">Simplicidade, transparência e contato direto com quem atende você.</p></div><div class="ft-grid">' + featuresHtml + '</div></div></section>'
       : '') + '\n' +
@@ -1002,6 +1113,7 @@
 '          </div>\n' +
 '        </div>\n' +
 '        <div class="about-panel">\n' +
+'          ' + aboutPhotoHtml + '\n' +
 '          <h3>Informações rápidas</h3>\n' +
 '          <div class="ap-row"><span>Segmento</span><strong>' + escapeHtml(config.category) + '</strong></div>\n' +
 '          ' + (config.city ? '<div class="ap-row"><span>Cidade</span><strong>' + escapeHtml(config.city) + '</strong></div>' : '') + '\n' +
